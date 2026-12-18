@@ -1,11 +1,9 @@
-import { useState } from "react";
 import { Segmented } from "@/components/Segmented";
 import { addDays, shortLabel } from "@/lib/dates";
 import { type WeightPoint, type WeightProgress } from "@/lib/health";
 import { formatGrams } from "@/lib/numbers";
 import { WeightChart } from "./WeightChart";
-
-type Range = "30" | "90" | "all";
+import type { WeightRange } from "./weightRange";
 
 function signed(n: number): string {
   const sign = n > 0 ? "+" : "";
@@ -18,15 +16,18 @@ export function WeightCard({
   progress,
   goalKg,
   today,
+  range,
+  onRange,
   onGoal,
 }: {
   series: WeightPoint[];
   progress: WeightProgress | null;
   goalKg: number | null;
   today: string;
+  range: WeightRange;
+  onRange: (range: WeightRange) => void;
   onGoal: () => void;
 }) {
-  const [range, setRange] = useState<Range>("90");
   const from = range === "all" ? "" : addDays(today, -Number(range));
   const shown = series.filter((p) => p.date >= from);
   const latest = progress?.latest;
@@ -114,7 +115,7 @@ export function WeightCard({
               { value: "90", label: "90 days" },
               { value: "all", label: "All" },
             ]}
-            onChange={setRange}
+            onChange={onRange}
           />
           <div className="rounded-card border border-line bg-surface px-3 pt-3 pb-1">
             <p className="mb-1 px-1 text-meta font-medium text-ink-2">

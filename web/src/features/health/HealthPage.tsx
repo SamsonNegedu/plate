@@ -37,6 +37,7 @@ import { MeasurementsCard } from "./MeasurementsCard";
 import { MedicationCard } from "./MedicationCard";
 import { DoseSheet, GoalSheet, type MeasureKind, MeasureSheet, PlanSheet } from "./sheets";
 import { WeightCard } from "./WeightCard";
+import { DEFAULT_WEIGHT_RANGE, parseWeightRange, type WeightRange } from "./weightRange";
 
 type Tab = "weight" | "medication" | "insights";
 const TABS: Tab[] = ["weight", "medication", "insights"];
@@ -133,6 +134,17 @@ export default function HealthPage() {
   const latestOf = (k: HealthKind): number | null =>
     records.filter((r) => r.kind === k).at(-1)?.value ?? null;
 
+  // Replace, not push: switching the range should not fill the back stack. The default stays out of the URL.
+  const setRange = (range: WeightRange) =>
+    setParams(
+      (p) => {
+        if (range === DEFAULT_WEIGHT_RANGE) p.delete("range");
+        else p.set("range", range);
+        return p;
+      },
+      { replace: true },
+    );
+
   const rate = async (kind: Extract<HealthKind, "appetite" | "nausea">, value: number) => {
     await addHealthRecord(db, { kind, value });
   };
@@ -168,6 +180,8 @@ export default function HealthPage() {
             progress={progress}
             goalKg={settings.weightGoalKg}
             today={today}
+            range={parseWeightRange(params.get("range"))}
+            onRange={setRange}
             onGoal={() => setOpen({ kind: "goal" })}
           />
           <MeasurementsCard
