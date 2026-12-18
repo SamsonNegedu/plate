@@ -591,18 +591,24 @@ func TestBatchAndPayloadLimits(t *testing.T) {
 
 func TestPushOfAHundredOpsIsFast(t *testing.T) {
 	f := newFx(t)
-	var durs []time.Duration
-	for range 12 {
-		var ops []Op
+	batch := func() []Op {
+		ops := make([]Op, 0, 100)
 		for range 100 {
 			ops = append(ops, upsert(EntityEntry, nid(), entryData(nil)))
 		}
+		return ops
+	}
+	f.push(t, batch()...) // warm-up: the first push pays for cold statement caches
+	// 40 samples make the p95 a real percentile; with 12 it was the slowest run, so one stall on a shared CI runner failed it.
+	var durs []time.Duration
+	for range 40 {
+		ops := batch()
 		start := time.Now()
 		f.push(t, ops...)
 		durs = append(durs, time.Since(start))
 	}
 	sort.Slice(durs, func(i, j int) bool { return durs[i] < durs[j] })
-	if p95 := durs[len(durs)*95/100]; p95 > 300*time.Millisecond {
+	if p95 := durs[(len(durs)*95+99)/100-1]; p95 > 300*time.Millisecond {
 		t.Fatalf("p95 = %s for 100 ops; the budget is 300 ms", p95)
 	}
 }
